@@ -41,7 +41,7 @@ Article text never leaves your computer. See [PRIVACY.md](PRIVACY.md).
 
 ## Feedback
 
-Use **Give feedback** in the extension, or open an issue here.
+Use **Give feedback** in the extension, fill in the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSewA8Yt3zw7LGrBx1TZs7Znh1IjWKrSGIsteVUX80fwr1Kd4g/viewform), or open an issue here.
 
 ## License and credit
 

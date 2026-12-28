@@ -1,6 +1,6 @@
 /*! Hear & Read, copyright (C) 2026 Sayan Maiti, https://sayanmaiti.com
  * GPL-3.0 with additional terms: keep this notice. See LICENSE and NOTICE. */
-const FORM = 'https://docs.google.com/forms/d/1hcLv9DE-WPSDMbsz_fOXTNb3IAfgGftrtfiBG-gGv4s/viewform';
+const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSewA8Yt3zw7LGrBx1TZs7Znh1IjWKrSGIsteVUX80fwr1Kd4g/viewform';
 const $ = (id) => document.getElementById(id), WPM = 172, SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 const sw = (cmd, x) => chrome.runtime.sendMessage({ to: 'sw', cmd, ...x });
 let page = null, why = '', st = null, speed = 1, dragging = false, hinted = false;
