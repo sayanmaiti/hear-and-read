@@ -20,6 +20,6 @@ cp $O/ort.wasm.min.mjs dist/ort.mjs; cp $O/ort-wasm-simd-threaded.{mjs,wasm} dis
 cp $V/kokoro-v1.0.int8.onnx dist/voice/kokoro.onnx; cp node_modules/@met4citizen/headtts/dictionaries/en-us.txt dist/voice/
 node scripts/voice.mjs $V/voices-v1.0.bin af_heart dist/voice/af_heart.bin
 cp src/{manifest.json,popup.html,popup.css,offscreen.html} dist/; cp node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2 dist/font.woff2
-cp -r icons LICENSE NOTICE THIRD_PARTY.txt dist/
+mkdir -p dist/icons; cp icons/*.png dist/icons/; cp LICENSE NOTICE THIRD_PARTY.txt dist/
 (cd dist && zip -qr ../hear-and-read.zip .)
 echo "Done: dist/ to load into Chrome, hear-and-read.zip for the Chrome Web Store."

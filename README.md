@@ -1,3 +1,5 @@
+<img src="icons/128.png" width="96" alt="">
+
 # Hear & Read
 
 Press Play and listen to the article you have open, instead of reading it.
