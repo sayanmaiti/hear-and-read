@@ -1,0 +1,74 @@
+/*! Hear & Read, copyright (C) 2026 Sayan Maiti, https://sayanmaiti.com
+ * GPL-3.0 with additional terms: keep this notice. See LICENSE and NOTICE. */
+const FORM = 'https://docs.google.com/forms/d/1hcLv9DE-WPSDMbsz_fOXTNb3IAfgGftrtfiBG-gGv4s/viewform';
+const $ = (id) => document.getElementById(id), WPM = 172, SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+const sw = (cmd, x) => chrome.runtime.sendMessage({ to: 'sw', cmd, ...x });
+let page = null, why = '', st = null, speed = 1, dragging = false, hinted = false;
+async function read() {
+  const q = Number(new URLSearchParams(location.search).get('tab'));
+  const id = q || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: id }, files: ['extract.js'] });
+    const a = r?.result;
+    if (!a) { why = 'none'; return; }
+    const l = await chrome.i18n.detectLanguage(a.paragraphs.join(' ').slice(0, 3000));
+    if (l.languages[0] && l.languages[0].language !== 'en' && l.languages[0].percentage > 60) { why = 'lang'; return; }
+    page = { ...a, tab: id };
+    chrome.scripting.insertCSS({ target: { tabId: id }, css: '::highlight(hear-read){background-color:#ffe08a;color:#17181b}' });
+  } catch { why = 'none'; }
+}
+const MSG = {
+  none: ['No article on this page', 'Open an article, or select the text you want to hear.'],
+  lang: ['English only for now', 'This article seems to be in another language.'],
+  error: ['The sound stopped', 'Press Play to carry on from here.']
+};
+const STATUS = { loading: 'Starting', playing: 'Playing', stopped: 'Stopped', done: 'Finished', error: 'Stopped' };
+function draw() {
+  const live = st && (st.status === 'playing' || st.status === 'loading');
+  const mine = st && st.status !== 'ready' && (live || (page ? st.url === page.url : st.status !== 'done')); // show the running article, else this page
+  const a = mine ? st : page, s = mine ? st.status : a ? 'ready' : why;
+  $('article').hidden = !a;
+  $('go').hidden = !a;
+  $('other').hidden = !(live && page && st.url !== page.url);
+  $('status').textContent = mine ? (s === 'loading' && a.frac > 0.01 ? 'Catching up' : STATUS[s]) : a ? 'Ready' : '';
+  const m = MSG[s]; $('message').hidden = !m; if (m) { $('mt').textContent = m[0]; $('mb').textContent = m[1]; }
+  if (!a) return;
+  if (st?.stats?.took) $('status').title = `Makes ${(st.stats.audio / st.stats.took).toFixed(1)} minutes of 1x listening per minute`;
+  const f = mine && s !== 'done' ? (dragging ? $('pos').value / 1000 : a.frac) : mine ? 1 : 0;
+  const total = Math.max(1, Math.round(a.words / WPM / speed)), on = mine && s !== 'done';
+  $('title').textContent = a.title;
+  $('min').textContent = on ? Math.floor(f * total) : total;
+  $('minl').textContent = on ? `of ${total} minute${total === 1 ? '' : 's'}` : `minute${total === 1 ? '' : 's'}`;
+  $('pctbox').hidden = !mine; $('pct').textContent = Math.floor(f * 100) + '%';
+  $('slider').hidden = !on; $('hint').hidden = hinted;
+  if (!dragging) $('pos').value = f * 1000;
+  $('pos').style.setProperty('--f', `calc(17px + (100% - 34px) * ${$('pos').value / 1000})`);
+  $('pos').setAttribute('aria-valuetext', Math.floor(f * 100) + ' percent');
+  $('go').className = live ? 'stop' : ''; $('go').textContent = live ? 'Stop' : 'Play';
+  [...$('speeds').children].forEach((b, i) => b.setAttribute('aria-pressed', SPEEDS[i] === speed));
+}
+async function act(p) { const r = await p; if (r) st = r; draw(); }
+$('go').onclick = () => {
+  const live = st && (st.status === 'playing' || st.status === 'loading');
+  if (live) return act(sw('stop'));
+  if (st && st.status !== 'ready' && (!page || st.url === page.url)) { st = { ...st, status: 'loading' }; draw(); return act(sw('play', { tab: page?.tab, url: page?.url })); }
+  st = { status: 'loading', frac: 0, url: page.url, title: page.title, words: page.words }; draw();
+  act(sw('open', { article: page, speed }));
+};
+// Opens the feedback form in a new tab with the technical record filled in. Nothing is sent until the person presses Submit.
+$('feedback').onclick = async () => {
+  const { log = [] } = await chrome.storage.session.get('log'), s = st || {};
+  const chrome_ = navigator.userAgent.match(/Chrome\/(\d+)/)?.[1], os = navigator.userAgentData?.platform || '';
+  const info = [`Hear & Read ${chrome.runtime.getManifest().version}, Chrome ${chrome_}, ${os}, ${navigator.hardwareConcurrency} cores`,
+    `${s.status || why || 'ready'} at ${Math.floor((s.frac || 0) * 100)}%, ${speed}x, ${s.words || page?.words || 0} words` + (s.stats?.took ? `, voice ${(s.stats.audio / s.stats.took).toFixed(1)}x` : ''), ...log.slice(-15)].join('\n');
+  chrome.tabs.create({ url: `${FORM}?usp=pp_url&entry.1930554141=${encodeURIComponent(info.slice(0, 1500))}` });
+};
+$('other').onclick = () => { act(sw('open', { article: page, speed })); };
+SPEEDS.forEach((v) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v + 'x'; b.onclick = () => { speed = v; chrome.storage.local.set({ speed }); draw(); if (st) act(sw('speed', { speed })); }; $('speeds').append(b); });
+$('pos').oninput = () => { dragging = true; draw(); };
+$('pos').onchange = async () => { const frac = $('pos').value / 1000; hinted = true; chrome.storage.local.set({ hinted }); st.frac = frac; await act(sw('seek', { frac })); dragging = false; };
+({ speed = 1, hinted = false } = await chrome.storage.local.get(['speed', 'hinted']));
+[st] = await Promise.all([sw('state'), read()]);
+draw();
+if (page && (!st || st.status === 'done') && st?.url !== page.url) sw('warm', { article: page, speed }).then((r) => { if (!st || st.status === 'done') { st = r; draw(); } });
+setInterval(async () => { if (st && !dragging) act(sw('state')); }, 500);

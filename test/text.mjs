@@ -1,0 +1,7 @@
+import {Language} from '@met4citizen/headtts/modules/language-en-us.mjs';import {makeG2P} from '../src/g2p.js';import {split} from '../src/normalize.js';import fs from 'fs';
+const L=new Language();await L.loadDictionary('node_modules/@met4citizen/headtts/dictionaries/en-us.txt');const G=makeG2P(L),vocab=JSON.parse(fs.readFileSync('vocab.json'));
+const odd=['½ cup','10:30 a.m.','C++ and C#','#1 @x','3.5.1','1/2','AT&T','A.I.','北京 is big','naïve café Beyoncé Zürich','😀 ok','$1–2bn','1st 2nd 33rd 101st','II and XIV','x²','0.5%','5,000,000,000,000,000','12345678901234567','-5°C','(a) (b)','…','"Quote," she said','e=mc^2','www.foo.com/bar?x=1','CO2','COVID-19','F-16s','1990s\'','constructor toString __proto__ hasOwnProperty','valueOf','Q4','4K','24/7','1,2,3','2020-21','£5m','US$5','10k','‘’','ÅÄÖ','I\'d\'ve','rock\'n\'roll','A','Mr.','P.S.','1.','07:05','€','100,00','No. 5','Łódź'];
+const files=fs.globSync('node_modules/**/*.md').slice(0,400);const paras=odd.concat(files.flatMap(f=>fs.readFileSync(f,'utf8').split(/\n\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)));
+let n=0,empty=[],err=new Map(),bigs=0;const t=Date.now();
+for(const c of split(paras)){n++;try{const p=G(c.t),k=[...p].filter(x=>vocab[x]!==undefined).length;if(!k)empty.push(c.t);if(k>500)bigs++}catch(e){const m=e.message;err.has(m)?err.get(m).push(c.t):err.set(m,[c.t])}}
+console.log(n,'sentences',Date.now()-t,'ms; empty',empty.length,empty.slice(0,8),'; over 500 sounds',bigs);for(const[m,x]of err)console.log('CRASH',m,x.length,x.slice(0,6).map(s=>s.slice(0,90)));

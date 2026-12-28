@@ -1,0 +1,7 @@
+Hear & Read includes these open-source parts:
+Kokoro-82M v1.0 voice model, by hexgrad. Apache License 2.0. ONNX conversion by thewh1teagle (kokoro-onnx, MIT).
+ONNX Runtime Web 1.31.1, by Microsoft. MIT License.
+HeadTTS 2.0.0 pronunciation module, by Mika Suominen. MIT License.
+CMU Pronouncing Dictionary, Carnegie Mellon University. BSD-style license; notice kept in voice/en-us.txt.
+Mozilla Readability 0.6.0, by Arc90 and Mozilla. Apache License 2.0.
+Schibsted Grotesk font. SIL Open Font License 1.1.
