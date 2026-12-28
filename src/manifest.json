@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Hear & Read",
-  "version": "0.4.1",
-  "description": "Press Play and listen to the article you have open. Free, private and made by Sayan Maiti.",
+  "version": "0.4.2",
+  "description": "Press Play and listen to the article you have open. Free and private.",
   "minimum_chrome_version": "123",
   "permissions": [
     "activeTab",

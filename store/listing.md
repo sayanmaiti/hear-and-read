@@ -2,7 +2,7 @@
 
 **Name:** Hear & Read
 
-**Summary (132 characters at most):** Press Play and listen to the article you have open. Free, private and made by Sayan Maiti.
+**Summary (132 characters at most):** Press Play and listen to the article you have open. Free and private.
 
 **Category:** Accessibility
 
@@ -18,7 +18,7 @@ There is no account and nothing to pay. The voice runs on your own computer, so 
 
 Good to know: Hear & Read reads English articles. The first install is about 70 MB because the voice is included.
 
-Made by Sayan Maiti. The source code is open.
+The source code is open.
 
 **Single purpose:** Reads the article in the current tab aloud.
 

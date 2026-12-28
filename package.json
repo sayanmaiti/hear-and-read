@@ -1,6 +1,6 @@
 {
   "name": "hear-and-read",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "A Chrome extension that reads the open article aloud",
   "author": "Sayan Maiti (https://sayanmaiti.com)",
   "license": "GPL-3.0-only",
