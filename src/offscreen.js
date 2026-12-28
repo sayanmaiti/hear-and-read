@@ -26,7 +26,7 @@ audio.preservesPitch = true;
 const chars = (k) => job.starts[k] ?? job.chars;
 const inChunk = () => (audio.dataset.i === String(i) && audio.duration ? Math.min(1, audio.currentTime / audio.duration) : pend);
 const frac = () => (!job ? 0 : status === 'done' ? 1 : (chars(i) + inChunk() * (chars(i + 1) - chars(i))) / job.chars);
-const state = () => ({ status, speed, by, frac: frac(), url: job?.url, title: job?.title, words: job?.words, error: job?.error, stats });
+const state = () => ({ status, speed, note: told, begun, frac: frac(), url: job?.url, title: job?.title, words: job?.words, error: job?.error, stats });
 const save = () => chrome.runtime.sendMessage({ to: 'sw', cmd: 'snap', snap: { ...state(), stats: undefined } }).catch(() => {});
 const mark = (clear) => job && chrome.runtime.sendMessage({ to: 'sw', cmd: 'mark', tab: job.tab, url: job.url, text: clear ? '' : job.chunks[i].t, n: i, job: job.id }).catch(() => {});
 function drop(k) { URL.revokeObjectURL(cache.get(k).src); cache.delete(k); }
@@ -42,6 +42,14 @@ function pump() {
     return;
   }
 }
+// Tells the page, the toolbar and the popup why it is silent. It only watches; it never changes the playback.
+let told = '', quiet = 0, begun = false;
+const tell = (n) => job && chrome.runtime.sendMessage({ to: 'sw', cmd: 'note', tab: job.tab, url: job.url, note: n }).catch(() => {});
+setInterval(() => {
+  quiet = status === 'loading' || (status === 'playing' && still >= 2) ? quiet || Date.now() : 0;
+  const n = status === 'error' ? 'error' : status === 'stopped' && by ? 'paused' : quiet && Date.now() - quiet > 900 ? (begun ? 'wait' : 'start') : '';
+  if (n !== told) { told = n; tell(n); if (job) save(); }
+}, 250);
 let by = ''; // set when a media key or headphones paused the sound
 let asked = 0, bad = new Map(), row = 0;
 // One failed sentence must not end the article: start the voice afresh, try again, then skip that sentence.
@@ -83,7 +91,7 @@ async function start() {
     pend = 0;
   }
   audio.playbackRate = audio.defaultPlaybackRate = rate();
-  status = 'playing'; mark();
+  status = 'playing'; begun = true; mark();
   try { await audio.play(); } catch (e) { note('play refused', e.name); } // the check below tries again
   pump();
 }
@@ -111,7 +119,8 @@ function seek(f) {
   if (was === 'playing' || was === 'loading') { status = 'loading'; start(); } else { status = 'stopped'; save(); }
 }
 function open(a, f, sp) {
-  if (job && status !== 'ready') mark(true);
+  if (job && status !== 'ready') { mark(true); if (told) tell(''); }
+  told = ''; begun = false; by = '';
   audio.pause(); audio.dataset.i = '';
   for (const k of [...cache.keys()]) drop(k);
   const chunks = split(a.paragraphs), starts = []; let n = 0;
@@ -122,7 +131,7 @@ function open(a, f, sp) {
   speed = sp || speed; i = 0; pend = 0; dry = false; fresh = true; status = 'stopped';
   if (f) seek(f);
 }
-const play = () => { if (!job) return; if (status === 'done') { i = 0; pend = 0; audio.dataset.i = ''; } if (status !== 'playing') { fresh = true; status = 'loading'; start(); } save(); };
+const play = () => { if (!job) return; if (status !== 'playing' && status !== 'loading') { begun = false; by = ''; told = null; } if (status === 'done') { i = 0; pend = 0; audio.dataset.i = ''; } if (status !== 'playing') { fresh = true; status = 'loading'; start(); } save(); };
 // Keyboard media keys and headphone buttons. Without these, Chrome would pause the sound behind our back.
 if (navigator.mediaSession) {
   navigator.mediaSession.setActionHandler('play', () => { note('media key play'); play(); });

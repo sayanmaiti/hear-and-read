@@ -1,6 +1,7 @@
 /*! Hear & Read, copyright (C) 2026 Sayan Maiti, https://sayanmaiti.com
  * GPL-3.0 with additional terms: keep this notice. See LICENSE and NOTICE. */
 // Marks the sentence being read. Uses Chrome's highlight feature, so the page's own content is never changed.
+import { show } from './note.js';
 export const SKIP = '.footnote,.footnotes,.footnote-anchor,.footnote-ref,[role=doc-endnotes],[role=doc-footnote],[role=doc-noteref],[role=dialog],form,[class*=subscription-widget],[class*=subscribe-widget],[class*=newsletter-signup]';
 export const isNote = (e) => /^[\[(]?(\d{1,3}|[*†‡])[\])]?$/.test(e.textContent.trim()); // a footnote number
 const OUT = SKIP + ',script,style,noscript,template,nav,button,sup,figcaption,textarea,svg';
@@ -73,6 +74,7 @@ export function listen(url) {
   for (const e of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(e, () => { touched = Date.now(); }, { passive: true });
   chrome.runtime.onMessage.addListener((m, _, reply) => {
     if (m.hearReadHere) return reply(location.href.split('#')[0]);
+    if ('hearReadNote' in m) { if (m.url === location.href.split('#')[0]) show(m.hearReadNote); return; }
     if ('hearRead' in m && m.url === location.href.split('#')[0]) reply(mark(m));
   });
 }

@@ -24,7 +24,7 @@ const MSG = {
   lang: ['English only for now', 'This article seems to be in another language.'],
   error: ['The sound stopped', 'Press Play to carry on from here.']
 };
-const STATUS = { loading: 'Starting', playing: 'Playing', stopped: 'Stopped', done: 'Finished', error: 'Stopped' };
+const STATUS = { playing: 'Playing', stopped: 'Stopped', done: 'Finished', error: 'Stopped' };
 function draw() {
   const live = st && (st.status === 'playing' || st.status === 'loading');
   const mine = st && st.status !== 'ready' && (live || (page ? st.url === page.url : st.status !== 'done')); // show the running article, else this page
@@ -32,7 +32,10 @@ function draw() {
   $('article').hidden = !a;
   $('go').hidden = !a;
   $('other').hidden = !(live && page && st.url !== page.url);
-  $('status').textContent = mine ? (s === 'loading' && a.frac > 0.01 ? 'Catching up' : s === 'stopped' && a.by ? 'Paused by media key' : STATUS[s]) : a ? 'Ready' : '';
+  const wait = mine && (a.note === 'wait' || (s === 'loading' && !a.begun));
+  $('bars').hidden = !wait;
+  const label = wait ? (a.begun ? 'Buffering…' : 'Starting…') : mine ? (s === 'stopped' && a.note === 'paused' ? 'Paused by media key' : s === 'loading' ? 'Playing' : STATUS[s]) : a ? 'Ready' : '';
+  if ($('status').textContent !== label) $('status').textContent = label;
   const m = MSG[s]; $('message').hidden = !m; if (m) { $('mt').textContent = m[0]; $('mb').textContent = m[1]; }
   if (!a) return;
   if (st?.stats?.took) $('status').title = `Makes ${(st.stats.audio / st.stats.took).toFixed(1)} minutes of 1x listening per minute`;
@@ -57,7 +60,7 @@ $('link').onclick = () => sw('show');
 $('go').onclick = () => {
   const live = st && (st.status === 'playing' || st.status === 'loading');
   if (live) return act(sw('stop'));
-  if (st && st.status !== 'ready' && (!page || st.url === page.url)) { st = { ...st, status: 'loading' }; draw(); return act(sw('play', { tab: page?.tab, url: page?.url })); }
+  if (st && st.status !== 'ready' && (!page || st.url === page.url)) { st = { ...st, status: 'loading', begun: false, note: '' }; draw(); return act(sw('play', { tab: page?.tab, url: page?.url })); }
   st = { status: 'loading', frac: 0, url: page.url, title: page.title, words: page.words }; draw();
   act(sw('open', { article: page, speed }));
 };

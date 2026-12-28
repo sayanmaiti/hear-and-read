@@ -22,7 +22,7 @@ async function handle(m) {
   if (m.cmd === 'snap') {
     if (!(await chrome.storage.session.get('article')).article) return; // a late message from an article that was just closed
     await chrome.storage.session.set({ snap: m.snap });
-    const t = m.snap.status === 'playing' || m.snap.status === 'loading' ? Math.floor(m.snap.frac * 100) + '%' : m.snap.status === 'error' ? '!' : '';
+    const t = m.snap.note === 'start' || m.snap.note === 'wait' ? '…' : m.snap.status === 'playing' || m.snap.status === 'loading' ? Math.floor(m.snap.frac * 100) + '%' : m.snap.status === 'error' ? '!' : '';
     chrome.action.setBadgeBackgroundColor({ color: '#17181b' }); chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
     return chrome.action.setBadgeText({ text: t });
   }
@@ -33,6 +33,7 @@ async function handle(m) {
     if (r?.need) { const all = await off({ cmd: 'sentences', job: m.job }); if (all) await chrome.tabs.sendMessage(m.tab, { ...x, all }).catch(() => {}); }
     return;
   }
+  if (m.cmd === 'note') return m.tab && chrome.tabs.sendMessage(m.tab, { hearReadNote: m.note, url: m.url }).catch(() => {});
   if (m.cmd === 'reset') return reset();
   if (m.cmd === 'show') { // go to the article's tab, or open it again
     const { article } = await chrome.storage.session.get('article');

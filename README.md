@@ -31,6 +31,7 @@ Open `chrome://extensions`, switch on Developer mode, choose **Load unpacked** a
 | `src/tts-worker.js` | Runs the Kokoro voice model in the browser |
 | `src/offscreen.js` | Plays the sound and recovers if it stalls |
 | `src/highlight.js` | Highlights the sentence being read |
+| `src/note.js` | Shows a small note on the page when the voice is starting, buffering or paused |
 | `src/popup.*` | The window you see |
 
 ## Limits
