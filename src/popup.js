@@ -37,6 +37,7 @@ function draw() {
   const f = mine && s !== 'done' ? (dragging ? $('pos').value / 1000 : a.frac) : mine ? 1 : 0;
   const total = Math.max(1, Math.round(a.words / WPM / speed)), on = mine && s !== 'done';
   $('title').textContent = a.title;
+  $('link').hidden = !mine;
   $('min').textContent = on ? Math.floor(f * total) : total;
   $('minl').textContent = on ? `of ${total} minute${total === 1 ? '' : 's'}` : `minute${total === 1 ? '' : 's'}`;
   $('pctbox').hidden = !mine; $('pct').textContent = Math.floor(f * 100) + '%';
@@ -47,7 +48,10 @@ function draw() {
   $('go').className = live ? 'stop' : ''; $('go').textContent = live ? 'Stop' : 'Play';
   [...$('speeds').children].forEach((b, i) => b.setAttribute('aria-pressed', SPEEDS[i] === speed));
 }
-async function act(p) { const r = await p; if (r) st = r; draw(); }
+let acting = 0;
+async function act(p) { acting++; try { const r = await p; if (r) st = r; } finally { acting--; } draw(); }
+async function poll() { if (acting || dragging) return; const r = await sw('state'); if (!acting && !dragging) { st = r; draw(); } } // empty once the article's page is closed
+$('link').onclick = () => sw('show');
 $('go').onclick = () => {
   const live = st && (st.status === 'playing' || st.status === 'loading');
   if (live) return act(sw('stop'));
@@ -68,7 +72,8 @@ SPEEDS.forEach((v) => { const b = document.createElement('button'); b.type = 'bu
 $('pos').oninput = () => { dragging = true; draw(); };
 $('pos').onchange = async () => { const frac = $('pos').value / 1000; hinted = true; chrome.storage.local.set({ hinted }); st.frac = frac; await act(sw('seek', { frac })); dragging = false; };
 ({ speed = 1, hinted = false } = await chrome.storage.local.get(['speed', 'hinted']));
-[st] = await Promise.all([sw('state'), read()]);
+await read();
+st = await sw('state', { fresh: true, url: page?.url });
 draw();
 if (page && (!st || st.status === 'done') && st?.url !== page.url) sw('warm', { article: page, speed }).then((r) => { if (!st || st.status === 'done') { st = r; draw(); } });
-setInterval(async () => { if (st && !dragging) act(sw('state')); }, 500);
+setInterval(poll, 500);

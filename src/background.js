@@ -7,16 +7,45 @@ async function offscreen() {
   return true;
 }
 const off = (m) => chrome.runtime.sendMessage({ to: 'off', ...m });
+const here = async (a) => (await chrome.tabs.sendMessage(a.tab, { hearReadHere: true }).catch(() => '')) === a.url;
+async function reset() {
+  await chrome.storage.session.remove(['article', 'snap']);
+  if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument().catch(() => {});
+  await chrome.action.setBadgeText({ text: '' });
+  return null;
+}
+chrome.tabs.onRemoved.addListener(async (id) => { // closing the article's page ends the session
+  const { article } = await chrome.storage.session.get('article');
+  if (article?.tab === id) reset();
+});
 async function handle(m) {
   if (m.cmd === 'snap') {
+    if (!(await chrome.storage.session.get('article')).article) return; // a late message from an article that was just closed
     await chrome.storage.session.set({ snap: m.snap });
     const t = m.snap.status === 'playing' || m.snap.status === 'loading' ? Math.floor(m.snap.frac * 100) + '%' : m.snap.status === 'error' ? '!' : '';
     chrome.action.setBadgeBackgroundColor({ color: '#17181b' }); chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
     return chrome.action.setBadgeText({ text: t });
   }
   if (m.cmd === 'log') return chrome.storage.session.set({ log: m.log });
-  if (m.cmd === 'mark') return m.tab && chrome.tabs.sendMessage(m.tab, { hearRead: m.text, n: m.n, url: m.url }).catch(() => {});
+  if (m.cmd === 'mark') {
+    if (!m.tab) return;
+    const x = { hearRead: m.text, n: m.n, url: m.url, job: m.job }, r = await chrome.tabs.sendMessage(m.tab, x).catch(() => {});
+    if (r?.need) { const all = await off({ cmd: 'sentences', job: m.job }); if (all) await chrome.tabs.sendMessage(m.tab, { ...x, all }).catch(() => {}); }
+    return;
+  }
+  if (m.cmd === 'reset') return reset();
+  if (m.cmd === 'show') { // go to the article's tab, or open it again
+    const { article } = await chrome.storage.session.get('article');
+    if (!/^https?:/.test(article?.url || '')) return;
+    if (await here(article)) { const t = await chrome.tabs.update(article.tab, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); }
+    else await chrome.tabs.create({ url: article.url });
+    return;
+  }
   if (m.cmd === 'state') {
+    if (m.fresh) { // the popup has just opened: forget a stopped article whose page is gone
+      const { article } = await chrome.storage.session.get('article'), s = article && await handle({ cmd: 'state' });
+      if (article && s && !['playing', 'loading'].includes(s.status) && m.url !== article.url && !(await here(article))) await reset();
+    }
     if (await chrome.offscreen.hasDocument()) { const s = await off({ cmd: 'state' }); if (s) return s; }
     const { snap } = await chrome.storage.session.get('snap');
     return snap && snap.status !== 'ready' ? { ...snap, status: snap.status === 'done' ? 'done' : 'stopped' } : null;
@@ -35,6 +64,10 @@ async function handle(m) {
     await offscreen();
     await off({ cmd: 'open', article: m.article, speed: m.speed });
     return off({ cmd: 'play' });
+  }
+  if (m.cmd === 'play' && m.tab) {
+    const { article } = await chrome.storage.session.get('article');
+    if (article && article.url === m.url) await chrome.storage.session.set({ article: { ...article, tab: m.tab } });
   }
   if (await offscreen()) { // Chrome closed the hidden page while stopped: put the article back first
     const { article, snap } = await chrome.storage.session.get(['article', 'snap']);

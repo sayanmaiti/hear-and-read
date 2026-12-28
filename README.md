@@ -6,7 +6,7 @@ Hear & Read is a free Chrome extension by [Sayan Maiti](https://sayanmaiti.com).
 
 - Reads any English article aloud in a natural voice, with the sentence being read highlighted on the page
 - Speeds from 1x to 2x, and a slider to move through the article
-- Keeps playing when you close the popup or the tab
+- Keeps playing when you close the popup or switch tabs, and stops when you close the article
 - No account, no cost and no server: the voice runs on your own computer
 
 ## Try it

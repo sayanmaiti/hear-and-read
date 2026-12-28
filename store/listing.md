@@ -12,7 +12,7 @@
 
 Have an article open but no time to read it? Press Play and listen.
 
-Hear & Read reads the article in a natural voice and highlights each sentence as it goes. Choose a speed from 1x to 2x, drag the slider to move around, and keep listening after you close the tab.
+Hear & Read reads the article in a natural voice and highlights each sentence as it goes. Choose a speed from 1x to 2x, drag the slider to move around, and keep listening while you use other tabs.
 
 There is no account and nothing to pay. The voice runs on your own computer, so the article text never leaves it.
 

@@ -28,7 +28,7 @@ const inChunk = () => (audio.dataset.i === String(i) && audio.duration ? Math.mi
 const frac = () => (!job ? 0 : status === 'done' ? 1 : (chars(i) + inChunk() * (chars(i + 1) - chars(i))) / job.chars);
 const state = () => ({ status, speed, frac: frac(), url: job?.url, title: job?.title, words: job?.words, error: job?.error, stats });
 const save = () => chrome.runtime.sendMessage({ to: 'sw', cmd: 'snap', snap: { ...state(), stats: undefined } }).catch(() => {});
-const mark = (clear) => job && chrome.runtime.sendMessage({ to: 'sw', cmd: 'mark', tab: job.tab, url: job.url, text: clear ? '' : job.chunks[i].t, n: i }).catch(() => {});
+const mark = (clear) => job && chrome.runtime.sendMessage({ to: 'sw', cmd: 'mark', tab: job.tab, url: job.url, text: clear ? '' : job.chunks[i].t, n: i, job: job.id }).catch(() => {});
 function drop(k) { URL.revokeObjectURL(cache.get(k).src); cache.delete(k); }
 function pump() {
   if (busy || !job || status === 'stopped' || status === 'error') return;
@@ -152,6 +152,7 @@ chrome.runtime.onMessage.addListener((m, _, reply) => {
   if (m.cmd === 'warm') { open(m.article, 0, m.speed); status = 'ready'; pump(); }
   if (m.cmd === 'open' && !(status === 'ready' && job.url === m.article.url && job.words === m.article.words)) open(m.article, m.frac, m.speed);
   if (m.tab && job && m.url === job.url) job.tab = m.tab;
+  if (m.cmd === 'sentences') return reply(job && job.id === m.job ? job.chunks.map((c) => c.t) : null);
   if (m.cmd === 'play') play();
   if (m.cmd === 'stop') stop();
   if (m.cmd === 'seek') seek(m.frac);
