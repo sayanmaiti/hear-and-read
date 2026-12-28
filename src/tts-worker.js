@@ -56,9 +56,8 @@ function wav(all, pause) {
   return { b, sec: n / RATE };
 }
 self.onmessage = async ({ data: { key, text, gap = 0.35, pace = 1 } }) => {
+  const t = performance.now();
   try {
-    await (ready ??= load()); // loading is not counted as speaking time
-    const t = performance.now();
     const { b, sec } = wav(await say(text, pace), gap / pace);
     self.postMessage({ key, wav: b, sec, pace, took: (performance.now() - t) / 1000 }, [b]);
   } catch (e) { self.postMessage({ key, error: String((e && e.message) || e) }); }

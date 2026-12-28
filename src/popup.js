@@ -32,7 +32,7 @@ function draw() {
   $('article').hidden = !a;
   $('go').hidden = !a;
   $('other').hidden = !(live && page && st.url !== page.url);
-  $('status').textContent = mine ? (s === 'loading' && a.frac > 0.01 ? 'Catching up' : s === 'playing' && a.eased ? `Playing at ${a.eased}x` : s === 'stopped' && a.by ? 'Paused by media key' : STATUS[s]) : a ? 'Ready' : '';
+  $('status').textContent = mine ? (s === 'loading' && a.frac > 0.01 ? 'Catching up' : s === 'stopped' && a.by ? 'Paused by media key' : STATUS[s]) : a ? 'Ready' : '';
   const m = MSG[s]; $('message').hidden = !m; if (m) { $('mt').textContent = m[0]; $('mb').textContent = m[1]; }
   if (!a) return;
   if (st?.stats?.took) $('status').title = `Makes ${(st.stats.audio / st.stats.took).toFixed(1)} minutes of 1x listening per minute`;

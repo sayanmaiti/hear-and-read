@@ -29,7 +29,7 @@ Open `chrome://extensions`, switch on Developer mode, choose **Load unpacked** a
 | `src/extract.js` | Finds the article on the page with Mozilla Readability |
 | `src/normalize.js`, `src/g2p.js` | Turn text into sentences, spoken words and sounds |
 | `src/tts-worker.js` | Runs the Kokoro voice model in the browser |
-| `src/offscreen.js` | Plays the sound, slows down if the computer cannot keep up, and recovers if it stalls |
+| `src/offscreen.js` | Plays the sound and recovers if it stalls |
 | `src/highlight.js` | Highlights the sentence being read |
 | `src/popup.*` | The window you see |
 

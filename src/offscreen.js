@@ -4,29 +4,13 @@ import { split } from './normalize.js';
 // Hidden page that owns the voice and the sound, so playback survives closing the popup or the tab.
 // The model speaks at the chosen speed itself: faster speech is less sound to make, so 2x costs about half the work of 1x.
 // REAL is how much faster each setting truly comes out; the player makes up the small difference.
-const AHEAD = 40, BEHIND = 10, REFILL = 5, REAL = { 1: 1, 1.25: 1.18, 1.5: 1.52 };
+const AHEAD = 40, BEHIND = 10, REFILL = 10, REAL = { 1: 1, 1.25: 1.18, 1.5: 1.52 };
 const CAP = 1.5; // above this the words blur, so the player stretches the rest
 let dry = false, fresh = true, recent = { audio: 0, took: 0 };
-// If this computer makes speech more slowly than the chosen speed plays it, silence would follow. So play at the
-// fastest speed that lasts to the end of the article: real is seconds of 1x listening ready, rest is still to be made.
-function pace() {
-  let k = i, real = 0;
-  for (; cache.has(k); k++) real += cache.get(k).sec * (REAL[cache.get(k).pace] || 1);
-  const rest = (job.chars - chars(k)) / 15;
-  if (rest <= 0 || recent.took < 1) return speed;
-  const can = 0.9 * (recent.audio / recent.took) * (real + rest) / rest;
-  return can >= speed ? speed : Math.max(Math.min(speed, 1), Math.floor(can * 20) / 20);
-}
-let eased = 0; // the speed really used, when lower than the chosen one
-function rate() {
-  const v = pace(), e = v < speed ? v : 0;
-  if (!!e !== !!eased) note(e ? `slowed to ${e}x` : `back to ${speed}x`, `voice makes ${(recent.audio / recent.took).toFixed(1)}x`);
-  eased = e;
-  return v / (REAL[cache.get(i)?.pace] || 1);
-}
+const rate = () => speed / (REAL[cache.get(i)?.pace] || 1);
 const slow = () => speed > 1.25 && recent.took > 2 && recent.audio / recent.took < speed * 1.15; // this computer only just keeps up
 function prepared() { let s = 0; for (let k = i; cache.has(k); k++) s += (cache.get(k).sec * (REAL[cache.get(k).pace] || 1)) / speed; return s; }
-function enough() { // after running dry, or on a slow computer, wait for a few seconds of listening
+function enough() { // after running dry, or on a slow computer, wait for about ten seconds of listening
   if (!dry && !fresh) return cache.has(i); // mid-article: never hold back sound that is ready
   let s = 0, k = i;
   for (; cache.has(k); k++) { s += (cache.get(k).sec * (REAL[cache.get(k).pace] || 1)) / speed; if (s >= (slow() ? REFILL : 3)) return true; }
@@ -42,7 +26,7 @@ audio.preservesPitch = true;
 const chars = (k) => job.starts[k] ?? job.chars;
 const inChunk = () => (audio.dataset.i === String(i) && audio.duration ? Math.min(1, audio.currentTime / audio.duration) : pend);
 const frac = () => (!job ? 0 : status === 'done' ? 1 : (chars(i) + inChunk() * (chars(i + 1) - chars(i))) / job.chars);
-const state = () => ({ status, speed, eased, by, frac: frac(), url: job?.url, title: job?.title, words: job?.words, error: job?.error, stats });
+const state = () => ({ status, speed, by, frac: frac(), url: job?.url, title: job?.title, words: job?.words, error: job?.error, stats });
 const save = () => chrome.runtime.sendMessage({ to: 'sw', cmd: 'snap', snap: { ...state(), stats: undefined } }).catch(() => {});
 const mark = (clear) => job && chrome.runtime.sendMessage({ to: 'sw', cmd: 'mark', tab: job.tab, url: job.url, text: clear ? '' : job.chunks[i].t, n: i, job: job.id }).catch(() => {});
 function drop(k) { URL.revokeObjectURL(cache.get(k).src); cache.delete(k); }
@@ -79,7 +63,7 @@ function onVoice({ data }) {
   busy = null; row = 0;
   const [id, k] = data.key.split(':');
   stats = { audio: stats.audio + data.sec * (REAL[data.pace] || 1), took: stats.took + data.took };
-  recent = { audio: recent.audio * 0.9 + data.sec * (REAL[data.pace] || 1), took: recent.took * 0.9 + data.took };
+  recent = { audio: recent.audio * 0.8 + data.sec * (REAL[data.pace] || 1), took: recent.took * 0.8 + data.took };
   if (job && id === job.id) {
     cache.set(+k, { src: URL.createObjectURL(new Blob([data.wav], { type: 'audio/wav' })), sec: data.sec, pace: data.pace });
     if (status === 'loading') start();
@@ -151,10 +135,10 @@ setInterval(() => {
     const now = i + ':' + audio.currentTime;
     still = now === was ? still + 1 : 0; was = now;
     if (still >= 2) {
-      if (still === 2 || still % 15 === 0) note('stuck', `paused ${audio.paused} at ${audio.currentTime.toFixed(1)} of ${(audio.duration || 0).toFixed(1)}, ${still}s`);
+      note('stuck', `paused ${audio.paused} at ${audio.currentTime.toFixed(1)} of ${(audio.duration || 0).toFixed(1)}, ${still}s`);
       if (audio.ended || (audio.duration && audio.duration - audio.currentTime < 0.08)) next();
       else if (still < 5) audio.play().catch(() => {});
-      else if (still < 60) { if (still % 5 === 0) { pend = inChunk(); audio.dataset.i = ''; start(); } } // for example while headphones reconnect
+      else if (still < 12) { pend = inChunk(); audio.dataset.i = ''; start(); }
       else { still = 0; stop(); }
     }
   } else {

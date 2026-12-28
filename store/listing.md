@@ -16,7 +16,7 @@ Hear & Read reads the article in a natural AI voice and highlights each sentence
 
 There is no account and nothing to pay. The voice runs on your own computer, so the article text never leaves it.
 
-Good to know: Hear & Read reads English articles. The first install is about 70 MB because the voice is included. The voice is made by AI and can misread words. On slower computers, the fastest speeds are reduced a little so that the sound does not stop.
+Good to know: Hear & Read reads English articles. The first install is about 70 MB because the voice is included. The voice is made by AI and can misread words. On slower computers, there can be short pauses at the fastest speeds.
 
 For listening privately to pages you are allowed to read. Hear & Read is not connected to the websites it reads.
 
