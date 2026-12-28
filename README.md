@@ -6,7 +6,7 @@ Press Play and listen to the article you have open, instead of reading it.
 
 Hear & Read is a free Chrome extension by [Sayan Maiti](https://sayanmaiti.com).
 
-- Reads any English article aloud in a natural voice, with the sentence being read highlighted on the page
+- Reads English articles aloud in a natural AI voice, with the sentence being read highlighted on the page
 - Speeds from 1x to 2x, and a slider to move through the article
 - Keeps playing when you close the popup or switch tabs, and stops when you close the article
 - No account, no cost and no server: the voice runs on your own computer
@@ -29,7 +29,7 @@ Open `chrome://extensions`, switch on Developer mode, choose **Load unpacked** a
 | `src/extract.js` | Finds the article on the page with Mozilla Readability |
 | `src/normalize.js`, `src/g2p.js` | Turn text into sentences, spoken words and sounds |
 | `src/tts-worker.js` | Runs the Kokoro voice model in the browser |
-| `src/offscreen.js` | Plays the sound and recovers if it stalls |
+| `src/offscreen.js` | Plays the sound, slows down if the computer cannot keep up, and recovers if it stalls |
 | `src/highlight.js` | Highlights the sentence being read |
 | `src/popup.*` | The window you see |
 
@@ -39,7 +39,11 @@ English only, in one voice. Unusual names may be mispronounced. Chrome on phones
 
 ## Privacy
 
-Article text never leaves your computer. See [PRIVACY.md](PRIVACY.md).
+Article text never leaves your computer. If you send feedback, the form includes the link to the article, which you can delete first. See [PRIVACY.md](PRIVACY.md).
+
+## Please note
+
+The voice is made by AI and can misread words, so check the article itself for anything important. Hear & Read is for listening privately to pages you are allowed to read. It does not get round paywalls, and it does not save or share recordings. It is not connected to the websites it reads or to Google. It comes with no warranty, as set out in the [license](LICENSE).
 
 ## Feedback
 

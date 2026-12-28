@@ -45,17 +45,20 @@ function trim(p) {
 }
 function wav(all, pause) {
   const parts = all.map(trim);
-  const n = parts.reduce((a, p) => a + p.length, 0) + Math.round(pause * RATE), b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const n = parts.reduce((a, p) => a + p.length, 0) + Math.round(pause * RATE), tag = 'AI-generated speech. Hear & Read, Kokoro-82M.'.padEnd(48), b = new ArrayBuffer(44 + n * 2 + 68), v = new DataView(b);
   const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2 + 68, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
-  const d = new Int16Array(b, 44); let o = 0;
+  // Machine-readable mark that this sound is made by AI: a standard comment at the end of the file.
+  const e = 44 + n * 2; str(e, 'LIST'); v.setUint32(e + 4, 60, true); str(e + 8, 'INFOICMT'); v.setUint32(e + 16, 48, true); str(e + 20, tag);
+  const d = new Int16Array(b, 44, n); let o = 0;
   for (const p of parts) for (let i = 0; i < p.length; i++) d[o++] = Math.max(-1, Math.min(1, p[i])) * 32767;
   return { b, sec: n / RATE };
 }
 self.onmessage = async ({ data: { key, text, gap = 0.35, pace = 1 } }) => {
-  const t = performance.now();
   try {
+    await (ready ??= load()); // loading is not counted as speaking time
+    const t = performance.now();
     const { b, sec } = wav(await say(text, pace), gap / pace);
     self.postMessage({ key, wav: b, sec, pace, took: (performance.now() - t) / 1000 }, [b]);
   } catch (e) { self.postMessage({ key, error: String((e && e.message) || e) }); }

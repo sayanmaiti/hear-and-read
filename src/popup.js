@@ -1,12 +1,14 @@
 /*! Hear & Read, copyright (C) 2026 Sayan Maiti, https://sayanmaiti.com
  * GPL-3.0 with additional terms: keep this notice. See LICENSE and NOTICE. */
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSewA8Yt3zw7LGrBx1TZs7Znh1IjWKrSGIsteVUX80fwr1Kd4g/viewform';
+const LINK = 'entry.78417060'; // the form's question for the article link
 const $ = (id) => document.getElementById(id), WPM = 172, SPEEDS = [1, 1.25, 1.5, 1.75, 2];
 const sw = (cmd, x) => chrome.runtime.sendMessage({ to: 'sw', cmd, ...x });
-let page = null, why = '', st = null, speed = 1, dragging = false, hinted = false;
+let page = null, address = '', why = '', st = null, speed = 1, dragging = false, hinted = false;
 async function read() {
   const q = Number(new URLSearchParams(location.search).get('tab'));
-  const id = q || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id;
+  const tab = q ? await chrome.tabs.get(q) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0], id = tab?.id;
+  address = tab?.url || '';
   try {
     const [r] = await chrome.scripting.executeScript({ target: { tabId: id }, files: ['extract.js'] });
     const a = r?.result;
@@ -30,7 +32,7 @@ function draw() {
   $('article').hidden = !a;
   $('go').hidden = !a;
   $('other').hidden = !(live && page && st.url !== page.url);
-  $('status').textContent = mine ? (s === 'loading' && a.frac > 0.01 ? 'Catching up' : STATUS[s]) : a ? 'Ready' : '';
+  $('status').textContent = mine ? (s === 'loading' && a.frac > 0.01 ? 'Catching up' : s === 'playing' && a.eased ? `Playing at ${a.eased}x` : s === 'stopped' && a.by ? 'Paused by media key' : STATUS[s]) : a ? 'Ready' : '';
   const m = MSG[s]; $('message').hidden = !m; if (m) { $('mt').textContent = m[0]; $('mb').textContent = m[1]; }
   if (!a) return;
   if (st?.stats?.took) $('status').title = `Makes ${(st.stats.audio / st.stats.took).toFixed(1)} minutes of 1x listening per minute`;
@@ -59,13 +61,21 @@ $('go').onclick = () => {
   st = { status: 'loading', frac: 0, url: page.url, title: page.title, words: page.words }; draw();
   act(sw('open', { article: page, speed }));
 };
-// Opens the feedback form in a new tab with the technical record filled in. Nothing is sent until the person presses Submit.
+// The article's link for a feedback report. Everything after ? is dropped, because it can hold private keys, except plain page numbers and names.
+function link(u) {
+  try {
+    const x = new URL(u); if (!/^https?:$/.test(x.protocol)) return '';
+    const q = [...x.searchParams].filter(([k, v]) => /^(id|p|page|article|story|v)$/i.test(k) && v.length < 40);
+    return x.origin + x.pathname + (q.length ? '?' + new URLSearchParams(q) : '');
+  } catch { return ''; }
+}
+// Opens the feedback form in a new tab with the article's link and the technical record filled in. Nothing is sent until the person presses Submit.
 $('feedback').onclick = async () => {
   const { log = [] } = await chrome.storage.session.get('log'), s = st || {};
   const chrome_ = navigator.userAgent.match(/Chrome\/(\d+)/)?.[1], os = navigator.userAgentData?.platform || '';
   const info = [`Hear & Read ${chrome.runtime.getManifest().version}, Chrome ${chrome_}, ${os}, ${navigator.hardwareConcurrency} cores`,
     `${s.status || why || 'ready'} at ${Math.floor((s.frac || 0) * 100)}%, ${speed}x, ${s.words || page?.words || 0} words` + (s.stats?.took ? `, voice ${(s.stats.audio / s.stats.took).toFixed(1)}x` : ''), ...log.slice(-15)].join('\n');
-  chrome.tabs.create({ url: `${FORM}?usp=pp_url&entry.1930554141=${encodeURIComponent(info.slice(0, 1500))}` });
+  chrome.tabs.create({ url: `${FORM}?usp=pp_url${LINK ? `&${LINK}=${encodeURIComponent(link(s.url && s.status !== 'ready' ? s.url : address).slice(0, 500))}` : ''}&entry.1930554141=${encodeURIComponent(info.slice(0, 1500))}` });
 };
 $('other').onclick = () => { act(sw('open', { article: page, speed })); };
 SPEEDS.forEach((v) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = v + 'x'; b.onclick = () => { speed = v; chrome.storage.local.set({ speed }); draw(); if (st) act(sw('speed', { speed })); }; $('speeds').append(b); });
